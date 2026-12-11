@@ -2,6 +2,14 @@
 
 Deploy the verified Qwen4-35B-A3B setup on an A40 using RunPod Serverless flex workers. The shared profile pins the llama.cpp image and configures a 524,288-token context, a vision projector, Q8 KV cache, and MTP speculative decoding.
 
+## What is RunPod Serverless?
+
+RunPod Serverless gives your app an HTTPS URL, called an **endpoint**, for sending requests to the model. RunPod handles those requests with **workers**, each running a copy of the model in a container on a GPU. This profile starts A40 workers on demand and can run up to four at once. [RunPod Serverless overview](https://docs.runpod.io/serverless/overview)
+
+Each worker shuts down after 180 seconds without work, so the endpoint can scale to zero. When a request arrives with no workers running, it waits for one to start and load the model. That wait is a **cold start**. Warm workers can handle new requests with the model already loaded. The network volume keeps the model files available across restarts.
+
+RunPod bills GPU time by the second while workers run, including model loading and the idle timeout. The network volume is billed separately, even when the endpoint has zero workers. [RunPod Serverless pricing](https://docs.runpod.io/serverless/pricing)
+
 ## What the launchers do
 
 | Platform | Launcher | Requirement |
@@ -15,7 +23,7 @@ Both launchers read [runpod-endpoint.json](runpod-endpoint.json), insert your ne
 
 Create a 50 GB High Performance network volume in `CA-MTL-1`. If you choose a different data center with A40 capacity, set `dataCenterIds` to match your volume.
 
-Put the three pinned model files in `qwen4-35b-a3b/3260a77d6f04ad2a5b227b1915b6a1d148140fad/` on the volume. On Linux, run the following from the extracted bundle. Set `volume_root` to your volume mount. If you use RunPod's S3-compatible access, use a local folder as `volume_root` and upload its `qwen4-35b-a3b/` folder to your volume with the same layout.
+Put the three pinned model files in `qwen4-35b-a3b/3260a77d6f04ad2a5b227b1915b6a1d148140fad/` on the volume. On Linux, run the following from the repository root. Set `volume_root` to your volume mount. If you use RunPod's S3-compatible access, use a local folder as `volume_root` and upload its `qwen4-35b-a3b/` folder to your volume with the same layout.
 
 ```sh
 set -eu
