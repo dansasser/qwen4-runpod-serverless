@@ -68,13 +68,62 @@
       "max_traversals": 2,
       "to": "implement",
       "type": "feedback"
+    },
+    {
+      "artifacts": [
+        ".development-graph/public-release/evidence/release-review.json"
+      ],
+      "condition": "Reviewed evidence is current.",
+      "exit_condition": null,
+      "from": "review-public-release",
+      "id": "review-to-public-approval",
+      "max_traversals": null,
+      "to": "approve-public-release",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        ".development-graph/public-release/evidence/release-review.json"
+      ],
+      "condition": "Reviewed evidence is current.",
+      "exit_condition": null,
+      "from": "review-public-release",
+      "id": "review-to-publication",
+      "max_traversals": null,
+      "to": "publish-public-release",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        ".development-graph/public-release/evidence/publication-authority.json"
+      ],
+      "condition": "Reviewed evidence is current.",
+      "exit_condition": null,
+      "from": "approve-public-release",
+      "id": "public-approval-to-publication",
+      "max_traversals": null,
+      "to": "publish-public-release",
+      "type": "approves"
+    },
+    {
+      "artifacts": [
+        ".development-graph/public-release/evidence/publication-authority.json"
+      ],
+      "condition": "Reviewed evidence is current.",
+      "exit_condition": null,
+      "from": "approve-public-release",
+      "id": "publication-approval-evidence",
+      "max_traversals": null,
+      "to": "publish-public-release",
+      "type": "consumes"
     }
   ],
   "entry_nodes": [
-    "inspect"
+    "inspect",
+    "review-public-release"
   ],
   "graph_id": "qwen4-runpod-serverless",
-  "graph_version": 2,
+  "graph_version": 3,
   "nodes": [
     {
       "acceptance": [
@@ -100,9 +149,9 @@
       "inputs": [],
       "outputs": [
         {
-          "name": "source-profile.json",
           "artifact": ".development-graph/evidence/source-profile.json",
-          "format": "file"
+          "format": "file",
+          "name": "source-profile.json"
         }
       ],
       "permissions": {
@@ -154,16 +203,16 @@
       "id": "specify",
       "inputs": [
         {
-          "required": true,
+          "artifact": ".development-graph/evidence/source-profile.json",
           "name": "source-profile.json",
-          "artifact": ".development-graph/evidence/source-profile.json"
+          "required": true
         }
       ],
       "outputs": [
         {
-          "name": "implementation-scope.json",
           "artifact": ".development-graph/evidence/implementation-scope.json",
-          "format": "file"
+          "format": "file",
+          "name": "implementation-scope.json"
         }
       ],
       "permissions": {
@@ -214,56 +263,56 @@
       "id": "implement",
       "inputs": [
         {
-          "required": true,
+          "artifact": ".development-graph/evidence/implementation-scope.json",
           "name": "implementation-scope.json",
-          "artifact": ".development-graph/evidence/implementation-scope.json"
+          "required": true
         }
       ],
       "outputs": [
         {
-          "name": "runpod-endpoint.json",
           "artifact": "runpod-endpoint.json",
-          "format": "file"
+          "format": "file",
+          "name": "runpod-endpoint.json"
         },
         {
-          "name": "verified-manifest.json",
           "artifact": "verified-manifest.json",
-          "format": "file"
+          "format": "file",
+          "name": "verified-manifest.json"
         },
         {
-          "name": "weights.sha256",
           "artifact": "weights.sha256",
-          "format": "file"
+          "format": "file",
+          "name": "weights.sha256"
         },
         {
-          "name": "Deploy-RunPod.ps1",
           "artifact": "Deploy-RunPod.ps1",
-          "format": "file"
+          "format": "file",
+          "name": "Deploy-RunPod.ps1"
         },
         {
-          "name": "deploy-runpod.py",
           "artifact": "deploy-runpod.py",
-          "format": "file"
+          "format": "file",
+          "name": "deploy-runpod.py"
         },
         {
-          "name": "README.md",
           "artifact": "README.md",
-          "format": "file"
+          "format": "file",
+          "name": "README.md"
         },
         {
-          "name": "AGENTS.md",
           "artifact": "AGENTS.md",
-          "format": "file"
+          "format": "file",
+          "name": "AGENTS.md"
         },
         {
-          "name": ".gitignore",
           "artifact": ".gitignore",
-          "format": "file"
+          "format": "file",
+          "name": ".gitignore"
         },
         {
-          "name": ".gitattributes",
           "artifact": ".gitattributes",
-          "format": "file"
+          "format": "file",
+          "name": ".gitattributes"
         }
       ],
       "permissions": {
@@ -324,56 +373,56 @@
       "id": "verify",
       "inputs": [
         {
-          "required": true,
+          "artifact": "runpod-endpoint.json",
           "name": "runpod-endpoint.json",
-          "artifact": "runpod-endpoint.json"
+          "required": true
         },
         {
-          "required": true,
+          "artifact": "verified-manifest.json",
           "name": "verified-manifest.json",
-          "artifact": "verified-manifest.json"
+          "required": true
         },
         {
-          "required": true,
+          "artifact": "weights.sha256",
           "name": "weights.sha256",
-          "artifact": "weights.sha256"
+          "required": true
         },
         {
-          "required": true,
+          "artifact": "Deploy-RunPod.ps1",
           "name": "Deploy-RunPod.ps1",
-          "artifact": "Deploy-RunPod.ps1"
+          "required": true
         },
         {
-          "required": true,
+          "artifact": "deploy-runpod.py",
           "name": "deploy-runpod.py",
-          "artifact": "deploy-runpod.py"
+          "required": true
         },
         {
-          "required": true,
+          "artifact": "README.md",
           "name": "README.md",
-          "artifact": "README.md"
+          "required": true
         },
         {
-          "required": true,
+          "artifact": "AGENTS.md",
           "name": "AGENTS.md",
-          "artifact": "AGENTS.md"
+          "required": true
         },
         {
-          "required": true,
+          "artifact": ".gitignore",
           "name": ".gitignore",
-          "artifact": ".gitignore"
+          "required": true
         },
         {
-          "required": true,
+          "artifact": ".gitattributes",
           "name": ".gitattributes",
-          "artifact": ".gitattributes"
+          "required": true
         }
       ],
       "outputs": [
         {
-          "name": "launcher-verification.json",
           "artifact": ".development-graph/evidence/launcher-verification.json",
-          "format": "file"
+          "format": "file",
+          "name": "launcher-verification.json"
         }
       ],
       "permissions": {
@@ -432,16 +481,16 @@
       "id": "finish",
       "inputs": [
         {
-          "required": true,
+          "artifact": ".development-graph/evidence/launcher-verification.json",
           "name": "launcher-verification.json",
-          "artifact": ".development-graph/evidence/launcher-verification.json"
+          "required": true
         }
       ],
       "outputs": [
         {
-          "name": "repository-delivery.json",
           "artifact": ".development-graph/evidence/repository-delivery.json",
-          "format": "file"
+          "format": "file",
+          "name": "repository-delivery.json"
         }
       ],
       "permissions": {
@@ -471,15 +520,210 @@
       ],
       "title": "Finish",
       "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Verify the clean, previously tested commit and its reviewed graph update contain only publishable repository files.",
+          "evidence": ".development-graph/public-release/evidence/release-review.json",
+          "id": "verified-result",
+          "kind": "review"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Record checked evidence of the declared result.",
+        "max_attempts": 2,
+        "timeout_minutes": 20
+      },
+      "executor": {
+        "instructions": "Verify the clean, previously tested commit and its reviewed graph update contain only publishable repository files.",
+        "kind": "agent",
+        "name": "release operator"
+      },
+      "goal": "Verify the clean, previously tested commit and its reviewed graph update contain only publishable repository files.",
+      "id": "review-public-release",
+      "inputs": [
+        {
+          "artifact": "external:verified-local-source",
+          "name": "verified local source",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": ".development-graph/public-release/evidence/release-review.json",
+          "format": "application/json",
+          "name": "release review"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "external:verified-local-source"
+        ],
+        "write": [
+          ".development-graph/public-release/evidence/release-review.json",
+          ".git/"
+        ]
+      },
+      "resources": [],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Record release evidence locally.",
+        "level": "reversible",
+        "rollback": "Preserve the ledger and supersede only the local evidence with a corrected review."
+      },
+      "state": "planned",
+      "tags": [
+        "public-release",
+        "verification"
+      ],
+      "title": "Review public release",
+      "type": "verification"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Record the repository owner's express authorization for the reviewed GitHub destination and commit.",
+          "evidence": ".development-graph/public-release/evidence/publication-authority.json",
+          "id": "verified-result",
+          "kind": "policy"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Record checked evidence of the declared result.",
+        "max_attempts": 2,
+        "timeout_minutes": 20
+      },
+      "executor": {
+        "instructions": "Record the repository owner's express authorization for the reviewed GitHub destination and commit.",
+        "kind": "human",
+        "name": "repository owner"
+      },
+      "goal": "Record the repository owner's express authorization for the reviewed GitHub destination and commit.",
+      "id": "approve-public-release",
+      "inputs": [
+        {
+          "artifact": ".development-graph/public-release/evidence/release-review.json",
+          "name": "release review",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": ".development-graph/public-release/evidence/publication-authority.json",
+          "format": "application/json",
+          "name": "publication authority"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          ".development-graph/public-release/evidence/release-review.json"
+        ],
+        "write": [
+          ".development-graph/public-release/evidence/publication-authority.json"
+        ]
+      },
+      "resources": [],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Record release evidence locally.",
+        "level": "reversible",
+        "rollback": "Preserve the ledger and supersede only the local evidence with a corrected review."
+      },
+      "state": "planned",
+      "tags": [
+        "public-release",
+        "human_gate"
+      ],
+      "title": "Authorize public repository",
+      "type": "human_gate"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Push the reviewed main commit to the authorized GitHub repository and verify its visibility and branch SHA without authentication.",
+          "evidence": ".development-graph/public-release/evidence/github-publication.json",
+          "id": "verified-result",
+          "kind": "probe"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Record checked evidence of the declared result.",
+        "max_attempts": 2,
+        "timeout_minutes": 20
+      },
+      "executor": {
+        "instructions": "Push the reviewed main commit to the authorized GitHub repository and verify its visibility and branch SHA without authentication.",
+        "kind": "agent",
+        "name": "release operator"
+      },
+      "goal": "Push the reviewed main commit to the authorized GitHub repository and verify its visibility and branch SHA without authentication.",
+      "id": "publish-public-release",
+      "inputs": [
+        {
+          "artifact": ".development-graph/public-release/evidence/release-review.json",
+          "name": "release review",
+          "required": true
+        },
+        {
+          "artifact": ".development-graph/public-release/evidence/publication-authority.json",
+          "name": "publication authority",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": ".development-graph/public-release/evidence/github-publication.json",
+          "format": "application/json",
+          "name": "public GitHub readback"
+        }
+      ],
+      "permissions": {
+        "destructive": true,
+        "external": [
+          "https://api.github.com",
+          "https://github.com"
+        ],
+        "read": [
+          ".development-graph/public-release/evidence/release-review.json",
+          ".development-graph/public-release/evidence/publication-authority.json"
+        ],
+        "write": [
+          ".git/",
+          ".development-graph/public-release/evidence/github-publication.json"
+        ]
+      },
+      "resources": [
+        "public-github-release"
+      ],
+      "side_effects": {
+        "approval_required": true,
+        "description": "Publish the reviewed commit to the authorized public GitHub repository.",
+        "level": "destructive",
+        "rollback": "Restrict repository visibility only under new owner authorization. Public copies can persist."
+      },
+      "state": "planned",
+      "tags": [
+        "public-release",
+        "operation"
+      ],
+      "title": "Publish and verify public repository",
+      "type": "operation"
     }
   ],
   "project": {
     "context_version": "verified-revision-4-profile-and-local-repo-history",
-    "instructions": [],
+    "instructions": [
+      "AGENTS.md"
+    ],
     "name": "qwen4-runpod-serverless",
     "root": "."
   },
-  "purpose": "Deliver a local Git repository for reproducing the verified Qwen4 512K A40 Serverless setup on Windows and Linux.",
+  "purpose": "Reproduce the verified Qwen4 512K Serverless deployment and manage owner-authorized public releases of the portable repository.",
   "risks": [],
   "schema_version": 1,
   "status": "draft",
@@ -487,7 +731,8 @@
     "change"
   ],
   "terminal_nodes": [
-    "finish"
+    "finish",
+    "publish-public-release"
   ],
   "title": "Qwen4 RunPod Serverless"
 }

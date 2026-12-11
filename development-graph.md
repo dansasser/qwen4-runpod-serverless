@@ -1,24 +1,24 @@
-<!-- development-graph-sha256: 583b58b0d4bde034d51bb088ffa902254fd105dba876d5055e28f793ba00db67 -->
+<!-- development-graph-sha256: a2d72882cf63a68fee18694e45dd08f59483883b916afda32393999d8e7331a7 -->
 <!-- Generated from canonical JSON. Do not edit by hand. -->
 # Qwen4 RunPod Serverless
 
-Deliver a local Git repository for reproducing the verified Qwen4 512K A40 Serverless setup on Windows and Linux.
+Reproduce the verified Qwen4 512K Serverless deployment and manage owner-authorized public releases of the portable repository.
 
 ## Graph metadata
 
 | Field | Value |
 |---|---|
 | Graph ID | `qwen4-runpod-serverless` |
-| Graph version | `2` |
+| Graph version | `3` |
 | Schema version | `1` |
 | Status | `draft` |
 | Project | qwen4-runpod-serverless |
 | Project root | `.` |
 | Context version | `verified-revision-4-profile-and-local-repo-history` |
 | Templates | change |
-| Entry nodes | inspect |
-| Terminal nodes | finish |
-| Canonical checksum | `583b58b0d4bde034d51bb088ffa902254fd105dba876d5055e28f793ba00db67` |
+| Entry nodes | inspect, review-public-release |
+| Terminal nodes | finish, publish-public-release |
+| Canonical checksum | `a2d72882cf63a68fee18694e45dd08f59483883b916afda32393999d8e7331a7` |
 
 ## Flow
 
@@ -29,11 +29,18 @@ flowchart TD
     n_implement["Implement\\n(work / planned)"]
     n_verify(["Verify\\n(verification / planned)"])
     n_finish["Finish\\n(work / planned)"]
+    n_review_public_release(["Review public release\\n(verification / planned)"])
+    n_approve_public_release{{"Authorize public repository\\n(human_gate / planned)"}}
+    n_publish_public_release[["Publish and verify public repository\\n(operation / planned)"]]
     n_inspect -- "consumes" --> n_specify
     n_specify -- "consumes" --> n_implement
     n_implement -- "consumes" --> n_verify
     n_verify -- "consumes" --> n_finish
     n_verify -. "feedback <= 2" .-> n_implement
+    n_review_public_release -- "consumes" --> n_approve_public_release
+    n_review_public_release -- "consumes" --> n_publish_public_release
+    n_approve_public_release -- "approves" --> n_publish_public_release
+    n_approve_public_release -- "consumes" --> n_publish_public_release
 ```
 
 ## Nodes
@@ -45,6 +52,9 @@ flowchart TD
 | `implement` | `work` | `planned` | agent: repository operator | Create the Windows and Linux launchers, shared profile, and settings guide. | runpod-endpoint.json, verified-manifest.json, weights.sha256, Deploy-RunPod.ps1, deploy-runpod.py, README.md, AGENTS.md, .gitignore, .gitattributes |
 | `verify` | `verification` | `planned` | agent: repository operator | Verify the launchers, profile fidelity, and documented commands. | .development-graph/evidence/launcher-verification.json |
 | `finish` | `work` | `planned` | agent: repository operator | Commit the verified portable repository locally. | .development-graph/evidence/repository-delivery.json |
+| `review-public-release` | `verification` | `planned` | agent: release operator | Verify the clean, previously tested commit and its reviewed graph update contain only publishable repository files. | .development-graph/public-release/evidence/release-review.json |
+| `approve-public-release` | `human_gate` | `planned` | human: repository owner | Record the repository owner's express authorization for the reviewed GitHub destination and commit. | .development-graph/public-release/evidence/publication-authority.json |
+| `publish-public-release` | `operation` | `planned` | agent: release operator | Push the reviewed main commit to the authorized GitHub repository and verify its visibility and branch SHA without authentication. | .development-graph/public-release/evidence/github-publication.json |
 
 ## Edges
 
@@ -55,6 +65,10 @@ flowchart TD
 | `implement-to-verify` | `implement` | `consumes` | `verify` | Upstream acceptance evidence is current and verified. | runpod-endpoint.json, verified-manifest.json, weights.sha256, Deploy-RunPod.ps1, deploy-runpod.py, README.md, AGENTS.md, .gitignore, .gitattributes | — |
 | `verify-to-finish` | `verify` | `consumes` | `finish` | Upstream acceptance evidence is current and verified. | .development-graph/evidence/launcher-verification.json | — |
 | `verify-feedback-to-implement` | `verify` | `feedback` | `implement` | Acceptance evidence identifies a correctable failure. | .development-graph/evidence/launcher-verification.json | max 2; Verification passes or two repair traversals exhaust and escalate to human review. |
+| `review-to-public-approval` | `review-public-release` | `consumes` | `approve-public-release` | Reviewed evidence is current. | .development-graph/public-release/evidence/release-review.json | — |
+| `review-to-publication` | `review-public-release` | `consumes` | `publish-public-release` | Reviewed evidence is current. | .development-graph/public-release/evidence/release-review.json | — |
+| `public-approval-to-publication` | `approve-public-release` | `approves` | `publish-public-release` | Reviewed evidence is current. | .development-graph/public-release/evidence/publication-authority.json | — |
+| `publication-approval-evidence` | `approve-public-release` | `consumes` | `publish-public-release` | Reviewed evidence is current. | .development-graph/public-release/evidence/publication-authority.json | — |
 
 ## Node contracts
 
@@ -128,6 +142,48 @@ flowchart TD
 - Acceptance:
   - `evidence-accepted` (artifact): The local Git commit contains both launchers, the validated graph and the settings guide, with a clean worktree and no account-specific credentials. Evidence: `.development-graph/evidence/repository-delivery.json`
 
+### `review-public-release` — Review public release
+
+- Goal: Verify the clean, previously tested commit and its reviewed graph update contain only publishable repository files.
+- Executor instructions: Verify the clean, previously tested commit and its reviewed graph update contain only publishable repository files.
+- Inputs: external:verified-local-source
+- Resources: —
+- Permissions: read [external:verified-local-source]; write [.development-graph/public-release/evidence/release-review.json, .git/]; external [—]; destructive `false`
+- Execution: max `2` attempt(s), `20` minute(s); Record checked evidence of the declared result.
+- Side effects: `reversible` — Record release evidence locally.
+- Rollback: Preserve the ledger and supersede only the local evidence with a corrected review.
+- Approval required: `false`
+- Acceptance:
+  - `verified-result` (review): Verify the clean, previously tested commit and its reviewed graph update contain only publishable repository files. Evidence: `.development-graph/public-release/evidence/release-review.json`
+
+### `approve-public-release` — Authorize public repository
+
+- Goal: Record the repository owner's express authorization for the reviewed GitHub destination and commit.
+- Executor instructions: Record the repository owner's express authorization for the reviewed GitHub destination and commit.
+- Inputs: .development-graph/public-release/evidence/release-review.json
+- Resources: —
+- Permissions: read [.development-graph/public-release/evidence/release-review.json]; write [.development-graph/public-release/evidence/publication-authority.json]; external [—]; destructive `false`
+- Execution: max `2` attempt(s), `20` minute(s); Record checked evidence of the declared result.
+- Side effects: `reversible` — Record release evidence locally.
+- Rollback: Preserve the ledger and supersede only the local evidence with a corrected review.
+- Approval required: `false`
+- Acceptance:
+  - `verified-result` (policy): Record the repository owner's express authorization for the reviewed GitHub destination and commit. Evidence: `.development-graph/public-release/evidence/publication-authority.json`
+
+### `publish-public-release` — Publish and verify public repository
+
+- Goal: Push the reviewed main commit to the authorized GitHub repository and verify its visibility and branch SHA without authentication.
+- Executor instructions: Push the reviewed main commit to the authorized GitHub repository and verify its visibility and branch SHA without authentication.
+- Inputs: .development-graph/public-release/evidence/release-review.json, .development-graph/public-release/evidence/publication-authority.json
+- Resources: public-github-release
+- Permissions: read [.development-graph/public-release/evidence/release-review.json, .development-graph/public-release/evidence/publication-authority.json]; write [.git/, .development-graph/public-release/evidence/github-publication.json]; external [https://api.github.com, https://github.com]; destructive `true`
+- Execution: max `2` attempt(s), `20` minute(s); Record checked evidence of the declared result.
+- Side effects: `destructive` — Publish the reviewed commit to the authorized public GitHub repository.
+- Rollback: Restrict repository visibility only under new owner authorization. Public copies can persist.
+- Approval required: `true`
+- Acceptance:
+  - `verified-result` (probe): Push the reviewed main commit to the authorized GitHub repository and verify its visibility and branch SHA without authentication. Evidence: `.development-graph/public-release/evidence/github-publication.json`
+
 ## Assumptions
 
 - None declared.
@@ -138,7 +194,7 @@ flowchart TD
 
 ## Provenance and validation
 
-Project instructions: none declared.
+Project instructions: AGENTS.md
 
 Canonical source: `development-graph.json`
 
