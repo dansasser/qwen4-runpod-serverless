@@ -1,0 +1,493 @@
+{
+  "assumptions": [],
+  "edges": [
+    {
+      "artifacts": [
+        ".development-graph/evidence/source-profile.json"
+      ],
+      "condition": "Upstream acceptance evidence is current and verified.",
+      "exit_condition": null,
+      "from": "inspect",
+      "id": "inspect-to-specify",
+      "max_traversals": null,
+      "to": "specify",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        ".development-graph/evidence/implementation-scope.json"
+      ],
+      "condition": "Upstream acceptance evidence is current and verified.",
+      "exit_condition": null,
+      "from": "specify",
+      "id": "specify-to-implement",
+      "max_traversals": null,
+      "to": "implement",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "runpod-endpoint.json",
+        "verified-manifest.json",
+        "weights.sha256",
+        "Deploy-RunPod.ps1",
+        "deploy-runpod.py",
+        "README.md",
+        "AGENTS.md",
+        ".gitignore",
+        ".gitattributes"
+      ],
+      "condition": "Upstream acceptance evidence is current and verified.",
+      "exit_condition": null,
+      "from": "implement",
+      "id": "implement-to-verify",
+      "max_traversals": null,
+      "to": "verify",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        ".development-graph/evidence/launcher-verification.json"
+      ],
+      "condition": "Upstream acceptance evidence is current and verified.",
+      "exit_condition": null,
+      "from": "verify",
+      "id": "verify-to-finish",
+      "max_traversals": null,
+      "to": "finish",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        ".development-graph/evidence/launcher-verification.json"
+      ],
+      "condition": "Acceptance evidence identifies a correctable failure.",
+      "exit_condition": "Verification passes or two repair traversals exhaust and escalate to human review.",
+      "from": "verify",
+      "id": "verify-feedback-to-implement",
+      "max_traversals": 2,
+      "to": "implement",
+      "type": "feedback"
+    }
+  ],
+  "entry_nodes": [
+    "inspect"
+  ],
+  "graph_id": "qwen4-runpod-serverless",
+  "graph_version": 2,
+  "nodes": [
+    {
+      "acceptance": [
+        {
+          "criterion": "Evidence identifies the pinned model assets, live serverless profile, direct route, and earlier repository pattern.",
+          "evidence": ".development-graph/evidence/source-profile.json",
+          "id": "evidence-accepted",
+          "kind": "artifact"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Every acceptance criterion has durable evidence.",
+        "max_attempts": 2,
+        "timeout_minutes": 30
+      },
+      "executor": {
+        "instructions": "Identify the verified RunPod profile and Git repository sharing workflow.",
+        "kind": "agent",
+        "name": "repository operator"
+      },
+      "goal": "Identify the verified RunPod profile and Git repository sharing workflow.",
+      "id": "inspect",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "source-profile.json",
+          "artifact": ".development-graph/evidence/source-profile.json",
+          "format": "file"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "external:verified-runpod-profile",
+          "external:local-git-project-history"
+        ],
+        "write": [
+          ".development-graph/evidence/source-profile.json"
+        ]
+      },
+      "resources": [],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Writes the declared files and local graph evidence.",
+        "level": "reversible",
+        "rollback": "Revert only files written by this node using the reviewed graph transaction or Git history."
+      },
+      "state": "planned",
+      "tags": [
+        "portable-runpod",
+        "operation"
+      ],
+      "title": "Inspect",
+      "type": "operation"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The local repository scope specifies portable inputs, create semantics, and observable acceptance.",
+          "evidence": ".development-graph/evidence/implementation-scope.json",
+          "id": "evidence-accepted",
+          "kind": "review"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Every acceptance criterion has durable evidence.",
+        "max_attempts": 2,
+        "timeout_minutes": 30
+      },
+      "executor": {
+        "instructions": "Bind both launchers and the settings guide to the same profile.",
+        "kind": "agent",
+        "name": "repository operator"
+      },
+      "goal": "Bind both launchers and the settings guide to the same profile.",
+      "id": "specify",
+      "inputs": [
+        {
+          "required": true,
+          "name": "source-profile.json",
+          "artifact": ".development-graph/evidence/source-profile.json"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "implementation-scope.json",
+          "artifact": ".development-graph/evidence/implementation-scope.json",
+          "format": "file"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          ".development-graph/evidence/source-profile.json"
+        ],
+        "write": [
+          ".development-graph/evidence/implementation-scope.json"
+        ]
+      },
+      "resources": [],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Writes the declared files and local graph evidence.",
+        "level": "reversible",
+        "rollback": "Revert only files written by this node using the reviewed graph transaction or Git history."
+      },
+      "state": "planned",
+      "tags": [
+        "portable-runpod",
+        "decision"
+      ],
+      "title": "Specify",
+      "type": "decision"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Both launchers consume one JSON profile, preview by default, and create only when explicitly applied.",
+          "evidence": "Deploy-RunPod.ps1, deploy-runpod.py, runpod-endpoint.json, and README.md",
+          "id": "evidence-accepted",
+          "kind": "artifact"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Every acceptance criterion has durable evidence.",
+        "max_attempts": 2,
+        "timeout_minutes": 30
+      },
+      "executor": {
+        "instructions": "Create the Windows and Linux launchers, shared profile, and settings guide.",
+        "kind": "agent",
+        "name": "repository operator"
+      },
+      "goal": "Create the Windows and Linux launchers, shared profile, and settings guide.",
+      "id": "implement",
+      "inputs": [
+        {
+          "required": true,
+          "name": "implementation-scope.json",
+          "artifact": ".development-graph/evidence/implementation-scope.json"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "runpod-endpoint.json",
+          "artifact": "runpod-endpoint.json",
+          "format": "file"
+        },
+        {
+          "name": "verified-manifest.json",
+          "artifact": "verified-manifest.json",
+          "format": "file"
+        },
+        {
+          "name": "weights.sha256",
+          "artifact": "weights.sha256",
+          "format": "file"
+        },
+        {
+          "name": "Deploy-RunPod.ps1",
+          "artifact": "Deploy-RunPod.ps1",
+          "format": "file"
+        },
+        {
+          "name": "deploy-runpod.py",
+          "artifact": "deploy-runpod.py",
+          "format": "file"
+        },
+        {
+          "name": "README.md",
+          "artifact": "README.md",
+          "format": "file"
+        },
+        {
+          "name": "AGENTS.md",
+          "artifact": "AGENTS.md",
+          "format": "file"
+        },
+        {
+          "name": ".gitignore",
+          "artifact": ".gitignore",
+          "format": "file"
+        },
+        {
+          "name": ".gitattributes",
+          "artifact": ".gitattributes",
+          "format": "file"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          ".development-graph/evidence/implementation-scope.json"
+        ],
+        "write": [
+          "runpod-endpoint.json",
+          "verified-manifest.json",
+          "weights.sha256",
+          "Deploy-RunPod.ps1",
+          "deploy-runpod.py",
+          "README.md",
+          "AGENTS.md",
+          ".gitignore",
+          ".gitattributes"
+        ]
+      },
+      "resources": [
+        "repository-worktree"
+      ],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Writes the declared files and local graph evidence.",
+        "level": "reversible",
+        "rollback": "Revert only files written by this node using the reviewed graph transaction or Git history."
+      },
+      "state": "planned",
+      "tags": [
+        "portable-runpod",
+        "work"
+      ],
+      "title": "Implement",
+      "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Both platforms produce matching payloads, reject invalid input, and send exactly one correctly scoped mocked create request on apply.",
+          "evidence": ".development-graph/evidence/launcher-verification.json",
+          "id": "evidence-accepted",
+          "kind": "artifact"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Every acceptance criterion has durable evidence.",
+        "max_attempts": 2,
+        "timeout_minutes": 30
+      },
+      "executor": {
+        "instructions": "Verify the launchers, profile fidelity, and documented commands.",
+        "kind": "agent",
+        "name": "repository operator"
+      },
+      "goal": "Verify the launchers, profile fidelity, and documented commands.",
+      "id": "verify",
+      "inputs": [
+        {
+          "required": true,
+          "name": "runpod-endpoint.json",
+          "artifact": "runpod-endpoint.json"
+        },
+        {
+          "required": true,
+          "name": "verified-manifest.json",
+          "artifact": "verified-manifest.json"
+        },
+        {
+          "required": true,
+          "name": "weights.sha256",
+          "artifact": "weights.sha256"
+        },
+        {
+          "required": true,
+          "name": "Deploy-RunPod.ps1",
+          "artifact": "Deploy-RunPod.ps1"
+        },
+        {
+          "required": true,
+          "name": "deploy-runpod.py",
+          "artifact": "deploy-runpod.py"
+        },
+        {
+          "required": true,
+          "name": "README.md",
+          "artifact": "README.md"
+        },
+        {
+          "required": true,
+          "name": "AGENTS.md",
+          "artifact": "AGENTS.md"
+        },
+        {
+          "required": true,
+          "name": ".gitignore",
+          "artifact": ".gitignore"
+        },
+        {
+          "required": true,
+          "name": ".gitattributes",
+          "artifact": ".gitattributes"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "launcher-verification.json",
+          "artifact": ".development-graph/evidence/launcher-verification.json",
+          "format": "file"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "runpod-endpoint.json",
+          "verified-manifest.json",
+          "weights.sha256",
+          "Deploy-RunPod.ps1",
+          "deploy-runpod.py",
+          "README.md",
+          "AGENTS.md",
+          ".gitignore",
+          ".gitattributes"
+        ],
+        "write": [
+          ".development-graph/evidence/launcher-verification.json"
+        ]
+      },
+      "resources": [],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Writes the declared files and local graph evidence.",
+        "level": "reversible",
+        "rollback": "Revert only files written by this node using the reviewed graph transaction or Git history."
+      },
+      "state": "planned",
+      "tags": [
+        "portable-runpod",
+        "verification"
+      ],
+      "title": "Verify",
+      "type": "verification"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The local Git commit contains both launchers, the validated graph and the settings guide, with a clean worktree and no account-specific credentials.",
+          "evidence": ".development-graph/evidence/repository-delivery.json",
+          "id": "evidence-accepted",
+          "kind": "artifact"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Every acceptance criterion has durable evidence.",
+        "max_attempts": 2,
+        "timeout_minutes": 30
+      },
+      "executor": {
+        "instructions": "Commit the verified portable repository locally.",
+        "kind": "agent",
+        "name": "repository operator"
+      },
+      "goal": "Commit the verified portable repository locally.",
+      "id": "finish",
+      "inputs": [
+        {
+          "required": true,
+          "name": "launcher-verification.json",
+          "artifact": ".development-graph/evidence/launcher-verification.json"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "repository-delivery.json",
+          "artifact": ".development-graph/evidence/repository-delivery.json",
+          "format": "file"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          ".development-graph/evidence/launcher-verification.json"
+        ],
+        "write": [
+          ".development-graph/evidence/repository-delivery.json",
+          ".git/"
+        ]
+      },
+      "resources": [
+        "repository-worktree"
+      ],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Records the local Git commit and delivery evidence.",
+        "level": "reversible",
+        "rollback": "Revert only files written by this node using the reviewed graph transaction or Git history."
+      },
+      "state": "planned",
+      "tags": [
+        "portable-runpod",
+        "work"
+      ],
+      "title": "Finish",
+      "type": "work"
+    }
+  ],
+  "project": {
+    "context_version": "verified-revision-4-profile-and-local-repo-history",
+    "instructions": [],
+    "name": "qwen4-runpod-serverless",
+    "root": "."
+  },
+  "purpose": "Deliver a local Git repository for reproducing the verified Qwen4 512K A40 Serverless setup on Windows and Linux.",
+  "risks": [],
+  "schema_version": 1,
+  "status": "draft",
+  "templates": [
+    "change"
+  ],
+  "terminal_nodes": [
+    "finish"
+  ],
+  "title": "Qwen4 RunPod Serverless"
+}

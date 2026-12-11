@@ -1,0 +1,86 @@
+{
+  "name": "qwen4-35b-a3b-512k",
+  "type": "LOAD_BALANCER",
+  "image": "ghcr.io/ggml-org/llama.cpp@sha256:091da9235dfb3f858649605f6fdc326ec41d8b0babb9ce510acff982b9745087",
+  "entrypoint": [
+    "/bin/sh",
+    "-c"
+  ],
+  "cmd": [
+    "set -eu\nsrc='/runpod-volume/qwen4-35b-a3b/3260a77d6f04ad2a5b227b1915b6a1d148140fad'\ndst='/tmp/gorombo-qwen4-512k/3260a77d6f04ad2a5b227b1915b6a1d148140fad'\ntest -r \"$src/verified-manifest.json\"\nmkdir -p \"$dst\" /tmp/runpod-health\ncopy_weight() {\n    name=$1\n    size=$2\n    if [ -f \"$dst/$name\" ] && [ \"$(stat -c '%s' \"$dst/$name\")\" = \"$size\" ]; then\n        return 0\n    fi\n    test -r \"$src/$name\"\n    test \"$(stat -c '%s' \"$src/$name\")\" = \"$size\"\n    cp -- \"$src/$name\" \"$dst/$name.partial\"\n    test \"$(stat -c '%s' \"$dst/$name.partial\")\" = \"$size\"\n    mv -f -- \"$dst/$name.partial\" \"$dst/$name\"\n}\nstarted=$(date +%s)\nprintf 'Gorombo A40 storage staging started\\n'\ncopy_weight 'Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf' 24719106144 &\none=$!\ncopy_weight 'Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf' 11520258240 &\ntwo=$!\ncopy_weight 'mmproj-BF16.gguf' 902822144 &\nthree=$!\nwait \"$one\"\nwait \"$two\"\nwait \"$three\"\nfinished=$(date +%s)\nprintf 'Gorombo A40 storage staging finished in %s seconds\\n' \"$((finished-started))\"\nprintf 'ready\\n' > /tmp/runpod-health/ping\nexec /app/llama-server \"$@\"",
+    "llama-server",
+    "--model",
+    "/tmp/gorombo-qwen4-512k/3260a77d6f04ad2a5b227b1915b6a1d148140fad/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+    "--host",
+    "0.0.0.0",
+    "--port",
+    "80",
+    "--alias",
+    "qwen4-35b-a3b-512k",
+    "--ctx-size",
+    "524288",
+    "--parallel",
+    "1",
+    "--gpu-layers",
+    "999",
+    "--flash-attn",
+    "on",
+    "--cache-type-k",
+    "q8_0",
+    "--cache-type-v",
+    "q8_0",
+    "--override-tensor",
+    "per_layer_token_embd=CPU",
+    "--jinja",
+    "--path",
+    "/tmp/runpod-health",
+    "--mmproj",
+    "/tmp/gorombo-qwen4-512k/3260a77d6f04ad2a5b227b1915b6a1d148140fad/mmproj-BF16.gguf",
+    "--spec-type",
+    "draft-mtp",
+    "--spec-draft-n-max",
+    "2",
+    "--sse-ping-interval",
+    "5"
+  ],
+  "disk": 60,
+  "dataCenterIds": [
+    "CA-MTL-1"
+  ],
+  "gpu": {
+    "allowedCudaVersions": [],
+    "count": 1,
+    "excludedTypes": [
+      "NVIDIA RTX A6000"
+    ],
+    "minCudaVersion": "12.8",
+    "pools": [
+      "AMPERE_48"
+    ]
+  },
+  "mounts": {
+    "network": [
+      {
+        "volumeId": "YOUR_NETWORK_VOLUME_ID"
+      }
+    ]
+  },
+  "env": {
+    "HEALTH_CHECK_PATH": "/ping",
+    "PORT": "80",
+    "PORT_HEALTH": "80"
+  },
+  "ports": [
+    "80/http"
+  ],
+  "workers": {
+    "min": 0,
+    "max": 4,
+    "idleTimeout": 180
+  },
+  "scaling": {
+    "requestCount": 1,
+    "type": "REQUEST_COUNT"
+  },
+  "flashboot": "FLASHBOOT"
+}

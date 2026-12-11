@@ -1,0 +1,6 @@
+.development-graph/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.gguf
