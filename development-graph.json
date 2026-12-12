@@ -35,7 +35,8 @@
         "README.md",
         "AGENTS.md",
         ".gitignore",
-        ".gitattributes"
+        ".gitattributes",
+        "author.md"
       ],
       "condition": "Upstream acceptance evidence is current and verified.",
       "exit_condition": null,
@@ -123,7 +124,7 @@
     "review-public-release"
   ],
   "graph_id": "qwen4-runpod-serverless",
-  "graph_version": 3,
+  "graph_version": 4,
   "nodes": [
     {
       "acceptance": [
@@ -243,8 +244,8 @@
     {
       "acceptance": [
         {
-          "criterion": "Both launchers consume one JSON profile, preview by default, and create only when explicitly applied.",
-          "evidence": "Deploy-RunPod.ps1, deploy-runpod.py, runpod-endpoint.json, and README.md",
+          "criterion": "Both launchers consume one JSON profile, preview by default, and create only when explicitly applied. The public documentation includes a portable author page.",
+          "evidence": "Deploy-RunPod.ps1, deploy-runpod.py, runpod-endpoint.json, and README.md Include author.md for attribution.",
           "id": "evidence-accepted",
           "kind": "artifact"
         }
@@ -313,6 +314,11 @@
           "artifact": ".gitattributes",
           "format": "file",
           "name": ".gitattributes"
+        },
+        {
+          "artifact": "author.md",
+          "format": "file",
+          "name": "author.md"
         }
       ],
       "permissions": {
@@ -330,7 +336,8 @@
           "README.md",
           "AGENTS.md",
           ".gitignore",
-          ".gitattributes"
+          ".gitattributes",
+          "author.md"
         ]
       },
       "resources": [
@@ -353,7 +360,7 @@
     {
       "acceptance": [
         {
-          "criterion": "Both platforms produce matching payloads, reject invalid input, and send exactly one correctly scoped mocked create request on apply.",
+          "criterion": "Both platforms produce matching payloads, reject invalid input, and send exactly one correctly scoped mocked create request on apply. Public links and attribution resolve without authentication.",
           "evidence": ".development-graph/evidence/launcher-verification.json",
           "id": "evidence-accepted",
           "kind": "artifact"
@@ -416,6 +423,11 @@
           "artifact": ".gitattributes",
           "name": ".gitattributes",
           "required": true
+        },
+        {
+          "artifact": "author.md",
+          "name": "author.md",
+          "required": true
         }
       ],
       "outputs": [
@@ -437,7 +449,8 @@
           "README.md",
           "AGENTS.md",
           ".gitignore",
-          ".gitattributes"
+          ".gitattributes",
+          "author.md"
         ],
         "write": [
           ".development-graph/evidence/launcher-verification.json"
@@ -645,7 +658,7 @@
     {
       "acceptance": [
         {
-          "criterion": "Push the reviewed main commit to the authorized GitHub repository and verify its visibility and branch SHA without authentication.",
+          "criterion": "Push the reviewed main commit to the authorized GitHub repository and verify its visibility and branch SHA without authentication. Verify any scoped repository website link in the same anonymous readback.",
           "evidence": ".development-graph/public-release/evidence/github-publication.json",
           "id": "verified-result",
           "kind": "probe"
@@ -702,9 +715,9 @@
       ],
       "side_effects": {
         "approval_required": true,
-        "description": "Publish the reviewed commit to the authorized public GitHub repository.",
+        "description": "Publish the reviewed commit to the authorized public GitHub repository and apply any website link explicitly included in the release scope.",
         "level": "destructive",
-        "rollback": "Restrict repository visibility only under new owner authorization. Public copies can persist."
+        "rollback": "Restrict repository visibility only under new owner authorization. Public copies can persist. A separately reviewed settings update can restore the previous repository website link."
       },
       "state": "planned",
       "tags": [
@@ -716,7 +729,7 @@
     }
   ],
   "project": {
-    "context_version": "verified-revision-4-profile-and-local-repo-history",
+    "context_version": "public-author-badges-and-scaling",
     "instructions": [
       "AGENTS.md"
     ],

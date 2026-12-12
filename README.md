@@ -1,10 +1,16 @@
 # Qwen4 512K on RunPod Serverless
 
+[![Gorombo](https://img.shields.io/badge/Gorombo-Website-146C5E)](https://gorombo.com/)
+[![Hugging Face · Qwen4 weights](https://img.shields.io/badge/Hugging%20Face-Qwen4%20weights-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/3260a77d6f04ad2a5b227b1915b6a1d148140fad)
+[![RunPod Serverless](https://img.shields.io/badge/RunPod-Serverless-6C46D7)](https://docs.runpod.io/serverless/overview)
+
+[About the author](author.md)
+
 We run Qwen4-35B-A3B with the full **524,288-token context** and **vision** at Gorombo. The large context gives a conversation room for a long history, documents, and screenshots. RunPod lets us serve that model on an A40 when we need it and scale the workers to zero when we're done.
 
 This repo shares the profile and launchers you can use with your own RunPod account. The profile pins the model files and llama.cpp image, loads the matching vision projector, and enables Q8 KV cache and MTP speculative decoding.
 
-[Data and privacy](#who-controls-the-data) · [Deployment](#prepare-your-volume) · [Settings](#adjust-the-settings) · [Verification](#verify-your-deployment)
+[GPU scaling](#elastic-horizontal-gpu-scaling) · [Data and privacy](#who-controls-the-data) · [Deployment](#prepare-your-volume) · [Settings](#adjust-the-settings) · [Verification](#verify-your-deployment)
 
 ## What is RunPod Serverless?
 
@@ -13,6 +19,21 @@ RunPod Serverless gives your app an HTTPS URL, called an **endpoint**, for sendi
 Each worker shuts down after 180 seconds without work, so the endpoint can scale to zero. When a request arrives with zero workers, RunPod has to allocate a GPU and start a container that loads the model. That's a **cold start**. The persistent network volume keeps the verified weights and vision projector available between starts. A worker copies them to its local disk during startup. A warm worker already has the model loaded and can reuse the beginning of a previous prompt.
 
 RunPod bills GPU time by the second while workers run, including model loading and the idle timeout. The network volume is billed separately, even when the endpoint has zero workers. [RunPod Serverless pricing](https://docs.runpod.io/serverless/pricing)
+
+## Elastic horizontal GPU scaling
+
+Horizontal scaling adds workers as demand grows. Each worker loads its own copy of Qwen4 on a single A40 and has one conversation slot with the full 524,288-token context and vision. When a second conversation overlaps the first, the endpoint can bring up a second A40 to handle it. The same endpoint URL serves both conversations.
+
+The shared profile sets `REQUEST_COUNT` to one request per worker, with a minimum of zero and a maximum of four workers.
+
+| Demand | What the endpoint can do |
+| --- | --- |
+| One active conversation | Serve it on one A40. |
+| Two overlapping conversations | Run them concurrently on two A40 workers when capacity is available. |
+| A burst of requests | Scale out to as many as four workers. |
+| No new work for 180 seconds | Scale each idle worker down. GPU charges stop once all workers have scaled down. |
+
+This gives you more capacity for simultaneous conversations while keeping the same context and vision settings on every worker. It also lets the GPU bill follow demand. Each additional worker can have a cold start, and capacity depends on which GPUs are available. A single turn still runs on its assigned GPU, so measure that turn's latency and the endpoint's ability to serve overlapping turns. [RunPod worker scaling](https://docs.runpod.io/serverless/endpoints/endpoint-configurations#worker-scaling) · [Verify overlapping conversations](#verify-your-deployment)
 
 ## Who controls the data
 

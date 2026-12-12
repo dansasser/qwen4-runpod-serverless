@@ -1,4 +1,4 @@
-<!-- development-graph-sha256: a2d72882cf63a68fee18694e45dd08f59483883b916afda32393999d8e7331a7 -->
+<!-- development-graph-sha256: dd8469bdc476b42d244c198b6b8021eaf406bebcfc2d12be6884d6a5cc0c122d -->
 <!-- Generated from canonical JSON. Do not edit by hand. -->
 # Qwen4 RunPod Serverless
 
@@ -9,16 +9,16 @@ Reproduce the verified Qwen4 512K Serverless deployment and manage owner-authori
 | Field | Value |
 |---|---|
 | Graph ID | `qwen4-runpod-serverless` |
-| Graph version | `3` |
+| Graph version | `4` |
 | Schema version | `1` |
 | Status | `draft` |
 | Project | qwen4-runpod-serverless |
 | Project root | `.` |
-| Context version | `verified-revision-4-profile-and-local-repo-history` |
+| Context version | `public-author-badges-and-scaling` |
 | Templates | change |
 | Entry nodes | inspect, review-public-release |
 | Terminal nodes | finish, publish-public-release |
-| Canonical checksum | `a2d72882cf63a68fee18694e45dd08f59483883b916afda32393999d8e7331a7` |
+| Canonical checksum | `dd8469bdc476b42d244c198b6b8021eaf406bebcfc2d12be6884d6a5cc0c122d` |
 
 ## Flow
 
@@ -49,7 +49,7 @@ flowchart TD
 |---|---|---|---|---|---|
 | `inspect` | `operation` | `planned` | agent: repository operator | Identify the verified RunPod profile and Git repository sharing workflow. | .development-graph/evidence/source-profile.json |
 | `specify` | `decision` | `planned` | agent: repository operator | Bind both launchers and the settings guide to the same profile. | .development-graph/evidence/implementation-scope.json |
-| `implement` | `work` | `planned` | agent: repository operator | Create the Windows and Linux launchers, shared profile, and settings guide. | runpod-endpoint.json, verified-manifest.json, weights.sha256, Deploy-RunPod.ps1, deploy-runpod.py, README.md, AGENTS.md, .gitignore, .gitattributes |
+| `implement` | `work` | `planned` | agent: repository operator | Create the Windows and Linux launchers, shared profile, and settings guide. | runpod-endpoint.json, verified-manifest.json, weights.sha256, Deploy-RunPod.ps1, deploy-runpod.py, README.md, AGENTS.md, .gitignore, .gitattributes, author.md |
 | `verify` | `verification` | `planned` | agent: repository operator | Verify the launchers, profile fidelity, and documented commands. | .development-graph/evidence/launcher-verification.json |
 | `finish` | `work` | `planned` | agent: repository operator | Commit the verified portable repository locally. | .development-graph/evidence/repository-delivery.json |
 | `review-public-release` | `verification` | `planned` | agent: release operator | Verify the clean, previously tested commit and its reviewed graph update contain only publishable repository files. | .development-graph/public-release/evidence/release-review.json |
@@ -62,7 +62,7 @@ flowchart TD
 |---|---|---|---|---|---|---|
 | `inspect-to-specify` | `inspect` | `consumes` | `specify` | Upstream acceptance evidence is current and verified. | .development-graph/evidence/source-profile.json | — |
 | `specify-to-implement` | `specify` | `consumes` | `implement` | Upstream acceptance evidence is current and verified. | .development-graph/evidence/implementation-scope.json | — |
-| `implement-to-verify` | `implement` | `consumes` | `verify` | Upstream acceptance evidence is current and verified. | runpod-endpoint.json, verified-manifest.json, weights.sha256, Deploy-RunPod.ps1, deploy-runpod.py, README.md, AGENTS.md, .gitignore, .gitattributes | — |
+| `implement-to-verify` | `implement` | `consumes` | `verify` | Upstream acceptance evidence is current and verified. | runpod-endpoint.json, verified-manifest.json, weights.sha256, Deploy-RunPod.ps1, deploy-runpod.py, README.md, AGENTS.md, .gitignore, .gitattributes, author.md | — |
 | `verify-to-finish` | `verify` | `consumes` | `finish` | Upstream acceptance evidence is current and verified. | .development-graph/evidence/launcher-verification.json | — |
 | `verify-feedback-to-implement` | `verify` | `feedback` | `implement` | Acceptance evidence identifies a correctable failure. | .development-graph/evidence/launcher-verification.json | max 2; Verification passes or two repair traversals exhaust and escalate to human review. |
 | `review-to-public-approval` | `review-public-release` | `consumes` | `approve-public-release` | Reviewed evidence is current. | .development-graph/public-release/evidence/release-review.json | — |
@@ -106,27 +106,27 @@ flowchart TD
 - Executor instructions: Create the Windows and Linux launchers, shared profile, and settings guide.
 - Inputs: .development-graph/evidence/implementation-scope.json
 - Resources: repository-worktree
-- Permissions: read [.development-graph/evidence/implementation-scope.json]; write [runpod-endpoint.json, verified-manifest.json, weights.sha256, Deploy-RunPod.ps1, deploy-runpod.py, README.md, AGENTS.md, .gitignore, .gitattributes]; external [—]; destructive `false`
+- Permissions: read [.development-graph/evidence/implementation-scope.json]; write [runpod-endpoint.json, verified-manifest.json, weights.sha256, Deploy-RunPod.ps1, deploy-runpod.py, README.md, AGENTS.md, .gitignore, .gitattributes, author.md]; external [—]; destructive `false`
 - Execution: max `2` attempt(s), `30` minute(s); Every acceptance criterion has durable evidence.
 - Side effects: `reversible` — Writes the declared files and local graph evidence.
 - Rollback: Revert only files written by this node using the reviewed graph transaction or Git history.
 - Approval required: `false`
 - Acceptance:
-  - `evidence-accepted` (artifact): Both launchers consume one JSON profile, preview by default, and create only when explicitly applied. Evidence: `Deploy-RunPod.ps1, deploy-runpod.py, runpod-endpoint.json, and README.md`
+  - `evidence-accepted` (artifact): Both launchers consume one JSON profile, preview by default, and create only when explicitly applied. The public documentation includes a portable author page. Evidence: `Deploy-RunPod.ps1, deploy-runpod.py, runpod-endpoint.json, and README.md Include author.md for attribution.`
 
 ### `verify` — Verify
 
 - Goal: Verify the launchers, profile fidelity, and documented commands.
 - Executor instructions: Verify the launchers, profile fidelity, and documented commands.
-- Inputs: runpod-endpoint.json, verified-manifest.json, weights.sha256, Deploy-RunPod.ps1, deploy-runpod.py, README.md, AGENTS.md, .gitignore, .gitattributes
+- Inputs: runpod-endpoint.json, verified-manifest.json, weights.sha256, Deploy-RunPod.ps1, deploy-runpod.py, README.md, AGENTS.md, .gitignore, .gitattributes, author.md
 - Resources: —
-- Permissions: read [runpod-endpoint.json, verified-manifest.json, weights.sha256, Deploy-RunPod.ps1, deploy-runpod.py, README.md, AGENTS.md, .gitignore, .gitattributes]; write [.development-graph/evidence/launcher-verification.json]; external [—]; destructive `false`
+- Permissions: read [runpod-endpoint.json, verified-manifest.json, weights.sha256, Deploy-RunPod.ps1, deploy-runpod.py, README.md, AGENTS.md, .gitignore, .gitattributes, author.md]; write [.development-graph/evidence/launcher-verification.json]; external [—]; destructive `false`
 - Execution: max `2` attempt(s), `30` minute(s); Every acceptance criterion has durable evidence.
 - Side effects: `reversible` — Writes the declared files and local graph evidence.
 - Rollback: Revert only files written by this node using the reviewed graph transaction or Git history.
 - Approval required: `false`
 - Acceptance:
-  - `evidence-accepted` (artifact): Both platforms produce matching payloads, reject invalid input, and send exactly one correctly scoped mocked create request on apply. Evidence: `.development-graph/evidence/launcher-verification.json`
+  - `evidence-accepted` (artifact): Both platforms produce matching payloads, reject invalid input, and send exactly one correctly scoped mocked create request on apply. Public links and attribution resolve without authentication. Evidence: `.development-graph/evidence/launcher-verification.json`
 
 ### `finish` — Finish
 
@@ -178,11 +178,11 @@ flowchart TD
 - Resources: public-github-release
 - Permissions: read [.development-graph/public-release/evidence/release-review.json, .development-graph/public-release/evidence/publication-authority.json]; write [.git/, .development-graph/public-release/evidence/github-publication.json]; external [https://api.github.com, https://github.com]; destructive `true`
 - Execution: max `2` attempt(s), `20` minute(s); Record checked evidence of the declared result.
-- Side effects: `destructive` — Publish the reviewed commit to the authorized public GitHub repository.
-- Rollback: Restrict repository visibility only under new owner authorization. Public copies can persist.
+- Side effects: `destructive` — Publish the reviewed commit to the authorized public GitHub repository and apply any website link explicitly included in the release scope.
+- Rollback: Restrict repository visibility only under new owner authorization. Public copies can persist. A separately reviewed settings update can restore the previous repository website link.
 - Approval required: `true`
 - Acceptance:
-  - `verified-result` (probe): Push the reviewed main commit to the authorized GitHub repository and verify its visibility and branch SHA without authentication. Evidence: `.development-graph/public-release/evidence/github-publication.json`
+  - `verified-result` (probe): Push the reviewed main commit to the authorized GitHub repository and verify its visibility and branch SHA without authentication. Verify any scoped repository website link in the same anonymous readback. Evidence: `.development-graph/public-release/evidence/github-publication.json`
 
 ## Assumptions
 
