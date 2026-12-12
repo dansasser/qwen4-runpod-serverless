@@ -6,34 +6,72 @@
 
 [About the author](author.md)
 
-We run Qwen4-35B-A3B with the full **524,288-token context** and **vision** at Gorombo. The large context gives a conversation room for a long history, documents, and screenshots. RunPod lets us serve that model on an A40 when we need it and scale the workers to zero when we're done.
+At [Gorombo](https://gorombo.com/), we run Qwen4-35B-A3B with a **524,288-token context window** and **vision**. We can work with long conversations, documents and screenshots, handle overlapping requests and let the GPUs scale to zero when we're done.
 
-This repo shares the profile and launchers you can use with your own RunPod account. The profile pins the model files and llama.cpp image, loads the matching vision projector, and enables Q8 KV cache and MTP speculative decoding.
+This guide shares our [working profile](runpod-endpoint.json) and launchers for Windows and Linux. **You can choose a different GPU.** We'll show you how we weighed model size, local availability, response time and cost, and which settings to change for your workload.
 
-[GPU scaling](#elastic-horizontal-gpu-scaling) · [Data and privacy](#who-controls-the-data) · [Deployment](#prepare-your-volume) · [Settings](#adjust-the-settings) · [Verification](#verify-your-deployment)
+[Choose a GPU](#choosing-a-gpu) · [GPU scaling](#elastic-horizontal-gpu-scaling) · [Data and privacy](#who-controls-the-data) · [Customize](#adjust-the-settings) · [Deploy](#prepare-your-volume) · [Verify](#verify-your-deployment)
 
 ## What is RunPod Serverless?
 
-RunPod Serverless gives your app an HTTPS URL, called an **endpoint**, for sending requests to the model. RunPod handles those requests with **workers**, each running a copy of the model in a container on a GPU. This profile starts A40 workers on demand and can run up to four at once. [RunPod Serverless overview](https://docs.runpod.io/serverless/overview)
+Your app sends requests to one HTTPS URL, called an **endpoint**. RunPod allocates **workers** to handle them. Each worker in this setup runs a copy of Qwen4 in a container on one GPU. Our endpoint uses flex workers, so it can stay configured with zero GPUs running between sessions. [RunPod Serverless overview](https://docs.runpod.io/serverless/overview)
 
-Each worker shuts down after 180 seconds without work, so the endpoint can scale to zero. When a request arrives with zero workers, RunPod has to allocate a GPU and start a container that loads the model. That's a **cold start**. The persistent network volume keeps the verified weights and vision projector available between starts. A worker copies them to its local disk during startup. A warm worker already has the model loaded and can reuse the beginning of a previous prompt.
+A request that arrives at zero workers has to wait for GPU allocation, container startup and model loading. That's a **cold start**. We keep the weights and vision projector on a persistent network volume so a new worker can copy them locally instead of downloading them from Hugging Face each time. A **warm worker** already has the model loaded and may also have the beginning of your conversation cached.
 
-RunPod bills GPU time by the second while workers run, including model loading and the idle timeout. The network volume is billed separately, even when the endpoint has zero workers. [RunPod Serverless pricing](https://docs.runpod.io/serverless/pricing)
+RunPod bills worker time by the second, including startup and the idle timeout. The network volume is billed separately, even at zero workers. [Serverless billing](https://docs.runpod.io/serverless/pricing)
+
+## Choosing a GPU
+
+We start with the work the model needs to do. A GPU that handles one short chat quickly might leave you waiting on a long document or a second conversation.
+
+1. **Define a useful result.** Pick a typical request, your longest realistic request with images and two conversations that overlap. Decide how long you can wait for the first text and how fast the answer needs to stream.
+2. **Check memory with the actual weights.** Our two quantized weight files total about 36.24 GB on disk. The vision projector adds 0.90 GB. The amount of GPU memory (VRAM) you need also depends on how much of the model you keep on the CPU, the context length, the attention cache and working buffers. Measure peak VRAM while running your longest request.
+3. **Check supply before choosing storage.** Capacity varies by region, data center and time of day. These launchers attach one network volume, which limits workers to that volume's data center. Check whether you can get a second GPU there during busy hours. A card available elsewhere in the same region won't help that endpoint. [Network volume placement](https://docs.runpod.io/storage/network-volumes#attach-multiple-volumes)
+4. **Compare cost per completed job.** Run the same workload on each candidate. Add up billed seconds across all workers at their respective rates, then divide the cost by completed jobs. Track failed starts and waits alongside cost. A higher rate can pay off if it saves enough billed time.
+
+### Why we chose the A40
+
+The **48 GB A40** handled our model and 512K vision workload with the memory settings below. We chose it because we could get workers in Montréal (`CA-MTL-1`) when we needed them and the generation speed justified the price for our workload. In a data center where that card is scarce, we'd make the comparison again.
+
+In December 2026, [RunPod's Serverless pricing](https://www.runpod.io/pricing) listed the A40 tier at about **$1.22 per worker-hour**. Ten billed minutes on one worker cost about $0.20 in GPU time. Two workers running for those same ten minutes cost about $0.41. Check current rates and budget separately for storage.
+
+Here are individual results from our earlier A40 tests with 512K context configured. The short and long prompts ran on the same worker. The cached follow-up came from a separate run.
+
+| Request | Input tokens | Cached input tokens | Time to first token | Output tokens | Generation speed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Short code generation | 59 | 0 | 0.41 s | 192 | 150.1 tokens/s |
+| Follow-up with a cached prefix | 14,232 | 14,228 | 0.64 s | 120 | 110.5 tokens/s |
+| Long text prompt | 470,832 | 13 | 249.8 s | 192 | 39.5 tokens/s |
+
+**Generation speed** in tokens per second (TPS) tells you how quickly the answer streams once it starts. **Time to first token** includes any startup wait and the time to process the input, called *prefill*. In the last run, prefill alone took about 249 seconds. The worker was already warm, so faster startup wouldn't have solved that delay. These measurements predate the volume-backed startup described below.
+
+### Other GPUs and fallback options
+
+These are examples of [RunPod GPU pools](https://docs.runpod.io/sdk/configuration/gpu-types#gpu-pools). We measured the A40 above. Treat the other cards as candidates to test with your workload.
+
+| GPU | Pool in `gpu.pools` | When to consider it |
+| --- | --- | --- |
+| A40 or RTX A6000 (48 GB) | `AMPERE_48` | Allow either card if both meet your needs and local supply varies. Our profile explicitly excludes the RTX A6000. |
+| L40S (48 GB) | `ADA_48_PRO` | Compare response time at the same memory size. This pool also includes the L40 and RTX 6000 Ada. |
+| A100 (80 GB) | `AMPERE_80` | Test whether the extra VRAM lets you keep more tensors on the GPU and shorten long-prompt waits. |
+| H100 variants | `ADA_80_PRO` | Measure whether faster processing on your workload justifies the rate. Check which variant you receive. |
+
+You can allow multiple compatible pools to give RunPod more placement options. The console also lets you [prioritize GPU choices](https://docs.runpod.io/serverless/endpoints/endpoint-configurations#gpu-priority-and-worker-distribution). Every eligible card needs to run the same container, context and vision settings. Check the cost of each fallback and test it separately before relying on it.
 
 ## Elastic horizontal GPU scaling
 
-Horizontal scaling adds workers as demand grows. Each worker loads its own copy of Qwen4 on a single A40 and has one conversation slot with the full 524,288-token context and vision. When a second conversation overlaps the first, the endpoint can bring up a second A40 to handle it. The same endpoint URL serves both conversations.
+When two people send requests at the same time, a second worker can handle the second request while the first worker keeps generating. Both use the same endpoint URL. Each worker gets its own model copy, full 524,288-token conversation slot, vision projector and working cache.
 
-The shared profile sets `REQUEST_COUNT` to one request per worker, with a minimum of zero and a maximum of four workers.
+Our profile uses `REQUEST_COUNT` with one request per worker and a range of zero to four workers.
 
-| Demand | What the endpoint can do |
+| Demand | How our endpoint responds |
 | --- | --- |
-| One active conversation | Serve it on one A40. |
-| Two overlapping conversations | Run them concurrently on two A40 workers when capacity is available. |
-| A burst of requests | Scale out to as many as four workers. |
-| No new work for 180 seconds | Scale each idle worker down. GPU charges stop once all workers have scaled down. |
+| One active request | One worker can serve it. |
+| Two overlapping requests | RunPod can start a second worker when capacity is available. |
+| A burst of requests | The endpoint can scale out to four workers. Additional requests may have to wait. |
+| A worker sits idle for 180 seconds | It can scale down independently. GPU charges stop once all workers have stopped. |
 
-This gives you more capacity for simultaneous conversations while keeping the same context and vision settings on every worker. It also lets the GPU bill follow demand. Each additional worker can have a cold start, and capacity depends on which GPUs are available. A single turn still runs on its assigned GPU, so measure that turn's latency and the endpoint's ability to serve overlapping turns. [RunPod worker scaling](https://docs.runpod.io/serverless/endpoints/endpoint-configurations#worker-scaling) · [Verify overlapping conversations](#verify-your-deployment)
+This increases the number of conversations we can serve at once. A single turn still runs on its assigned GPU. The cap doesn't reserve capacity, and each extra worker may have a cold start. [RunPod worker scaling](https://docs.runpod.io/serverless/endpoints/endpoint-configurations#worker-scaling) · [Verify overlapping conversations](#verify-your-deployment)
 
 ## Who controls the data
 
@@ -72,9 +110,62 @@ If you want help deciding which data your AI systems can use and building those 
 
 Both launchers read [runpod-endpoint.json](runpod-endpoint.json), insert your network volume ID, and print the resulting JSON by default. With `-Apply` or `--apply`, they send one authenticated create request to RunPod and print the new endpoint's ID and URLs. Use a secure prompt for the key or set `RUNPOD_API_KEY` in your environment for automation. If RunPod fails to confirm a create request, check your account for the endpoint before retrying.
 
+## Adjust the settings
+
+Keep [runpod-endpoint.json](runpod-endpoint.json) as a reference. If you want different settings, copy it to `my-profile.json` and edit the copy. Both launchers can use that same file. Change one thing at a time and [repeat the checks](#verify-your-deployment) so you can tell what helped.
+
+### Choose hardware and location
+
+For example, to try an A100, change `gpu.pools` to `["AMPERE_80"]` and `gpu.excludedTypes` to `[]` in your copy. Here's how that part of the file should look. Keep the other top-level fields intact.
+
+```json
+{
+  "gpu": {
+    "pools": ["AMPERE_80"],
+    "excludedTypes": [],
+    "count": 1,
+    "minCudaVersion": "12.8",
+    "allowedCudaVersions": []
+  }
+}
+```
+
+- **GPU choices.** Our file uses `["AMPERE_48"]` and excludes `"NVIDIA RTX A6000"` to select the A40. Clear `gpu.excludedTypes` to `[]` to allow both cards in that pool. If you test both Ampere pools successfully, use `["AMPERE_48", "AMPERE_80"]` and review the exclusions again. Check CUDA compatibility with the pinned image.
+- **Location.** Set `dataCenterIds` to the data center of your prepared volume. You can override it with `-Region` or `--region`. A region override leaves GPU selection and stored files alone. If you move, prepare a volume in the new location and supply its ID.
+- **Name.** Set `name` or pass `-Name` or `--name` to distinguish deployments. This changes the endpoint name. The model alias used by your client stays `qwen4-35b-a3b-512k`.
+
+The startup script prints a fixed “A40” label. Check the worker details in RunPod to see which GPU was actually assigned.
+
+### Why we configured Qwen4 this way
+
+These choices work together to keep a full 512K conversation and vision on one worker. The model flags live in the `cmd` array as separate arguments. See the [llama.cpp server reference](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) and check flag support in the pinned image before changing versions.
+
+| Our setting | Why we chose it and what to try |
+| --- | --- |
+| `UD-Q4_K_XL` weights and BF16 `--mmproj` | Quantized weights leave more room for context. The matching projector handles images. If you try another quantization, compare answer quality and memory use. Update the filenames, size checks, manifest and hashes together. |
+| `--ctx-size 524288` and `--parallel 1` | One slot gets the entire context budget. We add workers for concurrency. If you add slots, verify the context available to each slot under load. |
+| `--gpu-layers 999` and `--override-tensor per_layer_token_embd=CPU` | Request GPU placement for as many layers as possible while keeping these embedding tensors in host memory to free VRAM. On a larger GPU, try removing the override and its value together. Compare peak memory and prefill time. |
+| `--flash-attn on` | Flash Attention reduces memory traffic during attention. Check the startup logs for support on your GPU and compare long-prompt timing. |
+| `--cache-type-k q8_0` and `--cache-type-v q8_0` | The key/value (KV) cache holds attention data for earlier tokens. Eight-bit storage reduces its memory footprint. If you try higher precision, check both memory use and answer quality on long inputs. |
+| `cache_prompt: true` in the **client request** | Reuse a matching prefix on a warm worker to skip repeated prefill. Keep shared instructions and earlier messages in the same order. Check the cached token count on a follow-up. |
+| `--spec-type draft-mtp` and `--spec-draft-n-max 2` | Speculative decoding uses the model's own multi-token prediction (MTP) weights to propose up to two tokens ahead. No separate draft model is needed. Compare draft depths on your prompts. Accepted drafts can speed generation, while rejected guesses cost time. |
+| `--jinja` and `--sse-ping-interval 5` | Use the model's chat template and send stream keepalives every five seconds. Test tool calls and streamed responses with your client. Keepalives carry no prefill progress. |
+
+### Startup, concurrency and cost
+
+| Our setting | Why we chose it and what to try |
+| --- | --- |
+| Network volume, `disk: 60` GB and parallel copies in `cmd[0]` | Keep verified files between starts. The worker copies the two weight shards and projector to local disk concurrently when needed. Leave room for the container and files. Compare the copy time in the logs with total cold-start time. |
+| `flashboot: FLASHBOOT` | Let RunPod restore worker state when possible to shorten startup. Still test a fresh start and treat cache reuse after scale-down as uncertain. |
+| `workers.min: 0` and `workers.max: 4` | Scale to zero between sessions and cap concurrent GPU usage. Set the maximum to the number of simultaneous workers your workload and budget justify. The launchers require a minimum of zero. |
+| `scaling.type: REQUEST_COUNT` and `scaling.requestCount: 1` | Match one active request to each single-slot worker. Raising the count can leave a second conversation waiting. Repeat the overlap test after a change. |
+| `workers.idleTimeout: 180` seconds | Give follow-ups three minutes to reach a warm worker. Shorten the interval to reduce idle charges or lengthen it if pauses regularly trigger another cold start. |
+
+Keep the volume mounted at `/runpod-volume`. The startup script, health check at `/ping` and HTTP port `80` must agree with the endpoint configuration. [RunPod endpoint settings](https://docs.runpod.io/serverless/endpoints/endpoint-configurations)
+
 ## Prepare your volume
 
-Create a 50 GB High Performance network volume in `CA-MTL-1`. If you choose a different data center with A40 capacity, set `dataCenterIds` to match your volume.
+Our example uses a 50 GB High Performance network volume in `CA-MTL-1`. Create your volume where your chosen GPUs are available. Allow space for all three files (about 37.14 GB total) and set `dataCenterIds` to match the volume's location.
 
 Put the three pinned model files in `qwen4-35b-a3b/3260a77d6f04ad2a5b227b1915b6a1d148140fad/` on the volume. On Linux, run the following from the repository root. Set `volume_root` to your volume mount. If you use RunPod's S3-compatible access, use a local folder as `volume_root` and upload its `qwen4-35b-a3b/` folder to your volume with the same layout.
 
@@ -95,50 +186,35 @@ sha256sum --check "$bundle_dir/weights.sha256"
 cp "$bundle_dir/verified-manifest.json" "$model_dir/verified-manifest.json"
 ```
 
-Place `verified-manifest.json` alongside the model files after verifying the hashes. The worker copies the files to local disk before starting llama.cpp.
-
 Run the volume preparation commands in a Linux shell. On Windows, WSL can download and verify the files before you upload them through RunPod's S3-compatible storage interface.
 
 ## Preview and deploy
 
-Run the commands from the repository root. Replace `your-volume-id` with the ID of the prepared volume. Inspect the preview before creating your endpoint.
+From the repository root, replace `your-volume-id` with the ID of your prepared volume. These commands only print a local preview. Choose the line for the supplied profile or your edited copy.
 
 ### Windows
 
 ```powershell
+# Supplied profile
 pwsh -File ./Deploy-RunPod.ps1 -VolumeId your-volume-id
-pwsh -File ./Deploy-RunPod.ps1 -VolumeId your-volume-id -Apply
+
+# Your copy
+pwsh -File ./Deploy-RunPod.ps1 -VolumeId your-volume-id -ProfilePath ./my-profile.json
 ```
 
 ### Linux or WSL
 
 ```bash
+# Supplied profile
 python3 ./deploy-runpod.py --volume-id your-volume-id
-python3 ./deploy-runpod.py --volume-id your-volume-id --apply
+
+# Your copy
+python3 ./deploy-runpod.py --volume-id your-volume-id --profile ./my-profile.json
 ```
 
-Append `/v1` to the returned `requestUrls.base` for an OpenAI-compatible client. Select model `qwen4-35b-a3b-512k` and set the client context limit to `524288`. The context budget includes input text, image tokens, and room for the generated response.
+Check the GPU pools, exclusions, data center, volume ID, worker limits and model flags in the preview. The preview can't check live capacity or memory fit. **To create a new endpoint**, append `-Apply` on Windows or `--apply` on Linux to the same command you reviewed. Each apply creates a new endpoint. To change an existing endpoint, edit it in RunPod.
 
-## Adjust the settings
-
-Edit the shared JSON profile to change defaults for both launchers. For a separate configuration file, pass `-ProfilePath ./my-profile.json` on Windows or `--profile ./my-profile.json` on Linux.
-
-| Setting in the profile | Current value | How to adjust it |
-| --- | --- | --- |
-| `name` | `qwen4-35b-a3b-512k` | Give each deployment a descriptive name. Override with `-Name` on Windows or `--name` on Linux. |
-| `dataCenterIds` | `CA-MTL-1` | Match your volume's data center. Override with `-Region` or `--region`. Check GPU availability in that location. |
-| `gpu` | One 48 GB A40 from `AMPERE_48` with RTX A6000 excluded | Select another GPU pool only after confirming the full context, weights, projector, and KV cache fit. |
-| `disk` | `60` GB of worker disk | Leave room for the model files copied from your volume and for the container to start. |
-| `workers.min` | `0` | Keep at zero so flex workers scale down. |
-| `workers.max` | `4` | Raise or lower the cap to match simultaneous conversations and your budget. |
-| `workers.idleTimeout` | `180` seconds | Increase to retain warm workers and their prompt caches longer. Decrease to reduce idle time. |
-| `scaling` | `REQUEST_COUNT`, count `1` | Scale out for overlapping requests to the single-slot workers. Test overlap when you change this setting. |
-| `cmd` with `--ctx-size` and `--parallel` | `524288` and `1` | Keep one slot per worker for the full context. Use the worker cap to scale concurrent conversations. |
-| `cmd` with `--cache-type-k` and `--cache-type-v` | `q8_0` for each | Changing KV types affects memory use and may affect output. Recheck long prompts and cache reuse. |
-| `cmd` with `--spec-type` and `--spec-draft-n-max` | `draft-mtp` and `2` | The model predicts up to two draft tokens and the main model verifies them. Benchmark alternative draft depths on the same workload. The pinned model includes the MTP weights. |
-| `cmd` with `--mmproj` | The pinned BF16 vision projector | When changing weights, use the matching projector, update the file names and byte checks in the startup command, and regenerate the manifest and checksums. |
-
-The startup command in `cmd[0]` copies the pinned model files from the volume to the worker's local disk and starts llama.cpp. Preserve the volume mount at `/runpod-volume`, the health check path, and the port together when editing the startup settings.
+Append `/v1` to the returned `requestUrls.base` for an OpenAI-compatible client. Select model `qwen4-35b-a3b-512k` and set the client context limit to `524288`. The context budget includes input text, image tokens and room for the generated response.
 
 ## Verify your deployment
 
@@ -165,8 +241,7 @@ Use a synthetic prompt and image so you can inspect the results and logs. Send t
 1. **Cold start and vision.** Wait for the endpoint to scale to zero. Send a short image-and-text prompt that asks about something visible in the image. Check that the answer uses the image and record the time from sending the request to the first generated text.
 2. **Warm prefix reuse.** Record the `X-Runpod-Worker-Id` response header. Before the idle timeout, send a follow-up with the same model, original messages and image in the same order, and the new message appended. Use `X-Runpod-Worker-Id: strict <worker-id>` to keep this test on the same worker and verify the returned ID. Request usage in the stream with `stream_options.include_usage` and compare `usage.prompt_tokens_details.cached_tokens` with the first request. The cached count should rise on the follow-up. Treat the working cache as disposable after the worker scales down. [RunPod worker affinity](https://docs.runpod.io/serverless/load-balancing/worker-affinity)
 3. **Overlapping conversations.** Remove the affinity header for independent conversations. Start a response that will stream long enough for a second worker to start, then send a second conversation while the first is still generating. Confirm that the second produces text before the first finishes and that the response headers show different worker IDs. Use the endpoint's worker timeline to investigate failures to overlap. A worker cap of four gives the endpoint room to scale as GPUs become available.
-
-Record the request size, whether the worker was warm, the time to first text, and the worker ID for each run. Test the longest prompt and images that your own workload needs within the 512K context. A newly seen long prefix takes time to process before generation starts.
+4. **Long input and cost.** Use the longest representative input and images you need within 512K. Repeat with a warm worker and with a new prefix. Record the GPU, data center, worker ID, input and cached tokens, time to first text, generation TPS and total billed worker time. Repeat the overlap test during peak hours to see how often a second worker actually starts.
 
 In one volume-backed cold test, a short vision request produced its first text in about **58 seconds**. In separate staging checks, a warm image follow-up reused **411,335 cached tokens**, and two independent conversations produced text concurrently on distinct workers with the minimum set to zero. These observations give you examples of what to measure on your own account.
 
