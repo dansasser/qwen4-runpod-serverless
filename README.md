@@ -1,5 +1,7 @@
 # Qwen4 512K on RunPod Serverless
 
+![Gorombo’s Qwen4 512K on RunPod Serverless, with the Qwen mascot and GPU workers scaling from zero to four and back to zero](https://repository-images.githubusercontent.com/1492120547/4745767f-d2b9-4ccb-97d2-a946dd6070d6)
+
 [![Gorombo](https://img.shields.io/badge/Gorombo-Website-146C5E)](https://gorombo.com/)
 [![Hugging Face · Qwen4 weights](https://img.shields.io/badge/Hugging%20Face-Qwen4%20weights-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/3260a77d6f04ad2a5b227b1915b6a1d148140fad)
 [![RunPod Serverless](https://img.shields.io/badge/RunPod-Serverless-6C46D7)](https://docs.runpod.io/serverless/overview)
